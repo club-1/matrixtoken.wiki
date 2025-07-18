@@ -1,0 +1,432 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>matrixtoken: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/club-1/matrixtoken/main.go (91.7%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">// matrixtoken, tool to let users generate Matrix registration tokens
+//
+// Copyright (C) 2025  Nicolas Peugnet &lt;nicolas@club1.fr&gt;
+//
+// This program is free software; you can redistribute it and/or
+// modify it under the terms of the GNU General Public License
+// as published by the Free Software Foundation; either version 2
+// of the License, or (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program; if not, see &lt;https://www.gnu.org/licenses/&gt;.
+
+package main
+
+import (
+        "bytes"
+        "crypto/rand"
+        "encoding/json"
+        "errors"
+        "flag"
+        "fmt"
+        "io"
+        "log"
+        "net"
+        "net/http"
+        "os"
+        "strings"
+        "time"
+
+        "github.com/BurntSushi/toml"
+        "github.com/eknkc/basex"
+        "github.com/number571/go-rfc1751"
+)
+
+type Software string
+
+const (
+        softwareDendrite Software = "dendrite"
+        softwareVenator  Software = "venator"
+        softwareSynapse  Software = "synapse"
+)
+
+func (s *Software) UnmarshalText(text []byte) error <span class="cov8" title="1">{
+        *s = Software(text)
+        switch *s </span>{
+        case softwareDendrite:<span class="cov8" title="1"></span>
+        case softwareVenator:<span class="cov8" title="1"></span>
+        case softwareSynapse:<span class="cov8" title="1"></span>
+        default:<span class="cov8" title="1">
+                return fmt.Errorf("unknown software: %s", text)</span>
+        }
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (s *Software) RouteNewToken() string <span class="cov8" title="1">{
+        switch *s </span>{
+        case softwareDendrite:<span class="cov8" title="1">
+                return "/_dendrite/admin/registrationTokens/new"</span>
+        case softwareVenator:<span class="cov8" title="1">
+                return "/_venator/v0/admin/registration_tokens/new"</span>
+        case softwareSynapse:<span class="cov8" title="1">
+                return "/_synapse/admin/v1/registration_tokens/new"</span>
+        default:<span class="cov0" title="0">
+                panic("unknown software: " + string(*s))</span>
+        }
+}
+
+const (
+        alphabetZBase32 = "ybndrfg8ejkmcpqxot1uwisza345h769"
+        alphabetBase58  = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+)
+
+var randReader io.Reader = rand.Reader
+
+func generateBasex(bits uint64, alphabet string) string <span class="cov8" title="1">{
+        buf := make([]byte, bits&gt;&gt;3)
+        randReader.Read(buf)
+        encoder, err := basex.NewEncoding(alphabet)
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov8" title="1">return encoder.Encode(buf)</span>
+}
+
+type Style string
+
+const (
+        styleServer  Style = "server"
+        styleRFC1751 Style = "rfc1751"
+        styleZBase32 Style = "z-base-32"
+        styleBase58  Style = "base58"
+)
+
+func (s *Style) UnmarshalText(text []byte) error <span class="cov8" title="1">{
+        *s = Style(text)
+        switch *s </span>{
+        case styleServer:<span class="cov8" title="1"></span>
+        case styleRFC1751:<span class="cov8" title="1"></span>
+        case styleZBase32:<span class="cov8" title="1"></span>
+        case styleBase58:<span class="cov8" title="1"></span>
+        default:<span class="cov8" title="1">
+                return fmt.Errorf("unknown style: %s", text)</span>
+        }
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (s *Style) Generate(bits uint64) string <span class="cov8" title="1">{
+        switch *s </span>{
+        case styleServer:<span class="cov8" title="1">
+                return ""</span>
+        case styleRFC1751:<span class="cov8" title="1">
+                token, _ := gorfc1751.NewMnemonic(randReader, bits)
+                return strings.ToLower(strings.ReplaceAll(token, " ", "-"))</span>
+        case styleZBase32:<span class="cov8" title="1">
+                return generateBasex(bits, alphabetZBase32)</span>
+        case styleBase58:<span class="cov8" title="1">
+                return generateBasex(bits, alphabetBase58)</span>
+        default:<span class="cov0" title="0">
+                panic("unknown style: " + string(*s))</span>
+        }
+}
+
+type Conf struct {
+        AdminToken     string
+        ServerBaseURL  string
+        ServerSoftware Software
+        UsesAllowed    int
+        ExpiryDays     int
+        TokenStyle     Style
+}
+
+// Default values
+var conf = Conf{
+        ServerBaseURL:  "http://localhost:8008/",
+        ServerSoftware: softwareSynapse,
+        UsesAllowed:    1,
+        ExpiryDays:     30,
+        TokenStyle:     styleServer,
+}
+
+// Set by the compiler
+var version = "unknown"
+
+var l *log.Logger = log.New(os.Stderr, "matrixtoken: ", 0)
+
+// UnixTransport is an [http.RoundTripper] that can handle URLs of the form
+// http+unix or https+unix, and that connects to a server using UNIX sockets.
+type UnixTransport struct {
+        t http.Transport
+}
+
+func NewUnixTransport(path string) *UnixTransport <span class="cov8" title="1">{
+        return &amp;UnixTransport{http.Transport{
+                Dial: func(_, _ string) (net.Conn, error) </span><span class="cov8" title="1">{
+                        return net.Dial("unix", path)
+                }</span>,
+        }}
+}
+
+func (t *UnixTransport) RoundTrip(req *http.Request) (res *http.Response, err error) <span class="cov8" title="1">{
+        scheme, _, ok := strings.Cut(req.URL.Scheme, "+")
+        if !ok </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf(`scheme does not contain "+": %q`, req.URL.Scheme)
+        }</span>
+        <span class="cov8" title="1">req.URL.Scheme = scheme
+        req.URL.Host = "localhost"
+        return t.t.RoundTrip(req)</span>
+}
+
+// Token is the structure used for the bodies of both the request and the
+// response of the admin API of Matrix servers.
+type Token struct {
+        Token       string `json:"token,omitempty"`
+        UsesAllowed int    `json:"uses_allowed,omitempty"`
+        Pending     int    `json:"pending,omitempty"`
+        Completed   int    `json:"completed,omitempty"`
+        ExpiryTime  int64  `json:"expiry_time,omitempty"`
+}
+
+// Error is the structure parsed from request errors.
+type Error struct {
+        Errcode string `json:"errcode"`
+        Error   string `json:"error"`
+}
+
+func newRequest(method, path string, body io.Reader) (*http.Request, error) <span class="cov8" title="1">{
+        url := strings.TrimSuffix(conf.ServerBaseURL, "/") + path
+        request, err := http.NewRequest(method, url, body)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, err
+        }</span>
+        <span class="cov8" title="1">request.Header.Set("User-Agent", "matrixtoken/"+version)
+        request.Header.Set("Authorization", "Bearer "+conf.AdminToken)
+        return request, nil</span>
+}
+
+func post(path string, content any) (*http.Response, error) <span class="cov8" title="1">{
+        buf := &amp;bytes.Buffer{}
+        encoder := json.NewEncoder(buf)
+        if err := encoder.Encode(&amp;content); err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("encode request body: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">request, err := newRequest(http.MethodPost, path, buf)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, fmt.Errorf("create request: %w", err)
+        }</span>
+        <span class="cov8" title="1">request.Header.Set("Content-Type", "application/json")
+
+        var transport http.RoundTripper
+        scheme, path, ok := strings.Cut(conf.ServerBaseURL, "://")
+        if !ok </span><span class="cov8" title="1">{
+                return nil, fmt.Errorf("base URL %q: scheme not found", conf.ServerBaseURL)
+        }</span>
+        <span class="cov8" title="1">switch scheme </span>{
+        case "http+unix", "https+unix":<span class="cov8" title="1">
+                t := &amp;http.Transport{}
+                t.RegisterProtocol(scheme, NewUnixTransport(path))
+                transport = t</span>
+        default:<span class="cov8" title="1">
+                transport = http.DefaultTransport</span>
+        }
+
+        <span class="cov8" title="1">client := &amp;http.Client{Transport: transport}
+        return client.Do(request)</span>
+}
+
+func generate(fmtJSON bool) error <span class="cov8" title="1">{
+        body := Token{
+                Token:       conf.TokenStyle.Generate(64),
+                UsesAllowed: conf.UsesAllowed,
+                ExpiryTime:  time.Now().AddDate(0, 0, conf.ExpiryDays).UnixMilli(),
+        }
+        response, err := post(conf.ServerSoftware.RouteNewToken(), body)
+        if err != nil </span><span class="cov8" title="1">{
+                return fmt.Errorf("post request: %w", err)
+        }</span>
+        <span class="cov8" title="1">defer response.Body.Close()
+
+        if response.StatusCode != 200 </span><span class="cov8" title="1">{
+                msg := fmt.Sprintf("response status: %s", response.Status)
+                decoder := json.NewDecoder(response.Body)
+                var errRes Error
+                if err := decoder.Decode(&amp;errRes); err == nil </span><span class="cov8" title="1">{
+                        msg = fmt.Sprintf("%s: %s", msg, errRes.Error)
+                }</span>
+                <span class="cov8" title="1">return errors.New(msg)</span>
+        }
+
+        <span class="cov8" title="1">var token Token
+        decoder := json.NewDecoder(response.Body)
+        if err := decoder.Decode(&amp;token); err != nil </span><span class="cov8" title="1">{
+                return fmt.Errorf("decode response: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">if fmtJSON </span><span class="cov8" title="1">{
+                encoder := json.NewEncoder(os.Stdout)
+                if err := encoder.Encode(&amp;token); err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("encode JSON: %w", err)
+                }</span>
+        } else<span class="cov8" title="1"> {
+                fmt.Println(token.Token)
+        }</span>
+        <span class="cov8" title="1">return nil</span>
+}
+
+const (
+        usageFmt = `Usage: matrixtoken [OPTION]...
+
+Tool to let users of the system generate Matrix registration tokens from
+the homeserver admin API.
+
+Options:
+  -c FILE       Read config from FILE. (default %q)
+  -h, --help    Show this help and exit.
+  -j, --json    Output results in JSON format.
+  --version     Show version and exit.
+`
+        flagConfDef = "/etc/matrixtoken.conf"
+)
+
+func main() <span class="cov8" title="1">{
+        cli := flag.NewFlagSet("matrixtoken", flag.ExitOnError)
+        cli.Usage = func() </span><span class="cov8" title="1">{
+                fmt.Fprintf(cli.Output(), usageFmt, flagConfDef)
+        }</span>
+        <span class="cov8" title="1">var (
+                flagConf    string
+                flagHelp    bool
+                flagJSON    bool
+                flagVersion bool
+        )
+        cli.StringVar(&amp;flagConf, "c", flagConfDef, "")
+        cli.BoolVar(&amp;flagHelp, "h", false, "")
+        cli.BoolVar(&amp;flagHelp, "help", false, "")
+        cli.BoolVar(&amp;flagJSON, "j", false, "")
+        cli.BoolVar(&amp;flagJSON, "json", false, "")
+        cli.BoolVar(&amp;flagVersion, "version", false, "")
+        cli.Parse(os.Args[1:])
+
+        if flagHelp </span><span class="cov8" title="1">{
+                cli.SetOutput(os.Stdout)
+                cli.Usage()
+                return
+        }</span>
+
+        <span class="cov8" title="1">if flagVersion </span><span class="cov8" title="1">{
+                fmt.Println("matrixtoken", version)
+                return
+        }</span>
+
+        <span class="cov8" title="1">conffile, err := os.Open(flagConf)
+        if err != nil </span><span class="cov0" title="0">{
+                l.Fatal("failed to open conf file: ", err)
+        }</span>
+        <span class="cov8" title="1">decoder := toml.NewDecoder(conffile)
+        if _, err := decoder.Decode(&amp;conf); err != nil </span><span class="cov0" title="0">{
+                l.Fatalf("failed to parse conf file %s: %v", flagConf, err)
+        }</span>
+
+        <span class="cov8" title="1">if err := generate(flagJSON); err != nil </span><span class="cov0" title="0">{
+                l.Fatal("failed to generate token: ", err)
+        }</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
